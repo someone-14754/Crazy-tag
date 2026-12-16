@@ -12,11 +12,6 @@ A browser/HTML game project with PlayFab integration and role management tools.
 2. Open the main `.html` file (such as `index.html`) in your web browser.
 3. *(Optional)* If your browser blocks local assets or scripts over `file://`, run a local server in the project folder (for example, using the VS Code **Live Server** extension or `npx serve`).
 
-## Controls & Role Tag Panel
-
-* **`Ctrl + Alt + 1`**: Toggle the PlayFab Role Tags popup panel (`Owner`, `Admin`, and `Mod` tags via PlayFab Server API).
-* **`Esc`**: Close the popup panel.
-
 > **Security Note:** Never expose a PlayFab Developer Secret Key (`X-SecretKey`) in public client-side code or hosted pages that regular players can inspect. Keep admin/role tools restricted to private or local admin use.
 
 ## Setup (PlayFab)
