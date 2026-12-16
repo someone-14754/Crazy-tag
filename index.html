@@ -1,215 +1,93 @@
-<!DOCTYPE html>
-<html>
-<head>
-<title>CRAZY TAG</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-body {
- margin:0;
- overflow:hidden;
- background:#87ceeb;
- font-family:Arial;
-}
+// CRAZY TAG - ARM PUSH MOVEMENT
 
-#menu {
- position:absolute;
- top:10px;
- left:10px;
- color:white;
- background:#111b;
- padding:12px;
- border-radius:15px;
- z-index:5;
- pointer-events:none;
-}
+const clock = new THREE.Clock();
 
-h1 {color:#8cff69;}
+let velocity = new THREE.Vector3();
+let previousHands = [new THREE.Vector3(), new THREE.Vector3()];
+let handReady = [false, false];
 
-#VRButton {
- z-index:10 !important;
-}
-</style>
-</head>
-<body>
+const handWorld = [
+    new THREE.Vector3(),
+    new THREE.Vector3()
+];
 
-<div id="menu">
-<h1>CRAZY TAG 🦍</h1>
-<p>WASD = Move</p>
-<p>Mouse = Look</p>
-<p>Quest 3 = Enter VR</p>
-</div>
+const raycaster = new THREE.Raycaster();
 
-<script type="module">
+renderer.setAnimationLoop(() => {
 
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    const dt = Math.min(clock.getDelta(), 0.04);
 
-import { VRButton } from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/webxr/VRButton.js';
+    if (renderer.xr.isPresenting) {
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
+        const session = renderer.xr.getSession();
 
-scene.fog = new THREE.Fog(0x87ceeb,30,100);
+        const head = renderer.xr.getCamera(camera);
 
-const camera = new THREE.PerspectiveCamera(
-75,window.innerWidth/window.innerHeight,0.1,1000
-);
+        const headPosition = new THREE.Vector3();
+        head.getWorldPosition(headPosition);
 
-const renderer = new THREE.WebGLRenderer({
-antialias:true
-});
+        player.position.x = headPosition.x;
+        player.position.z = headPosition.z;
 
-renderer.setSize(window.innerWidth,window.innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+        for (let i = 0; i < 2; i++) {
 
-renderer.xr.enabled = true;
+            const controller = renderer.xr.getController(i);
 
-document.body.appendChild(renderer.domElement);
+            controller.getWorldPosition(handWorld[i]);
 
-// VR BUTTON
-document.body.appendChild(
-VRButton.createButton(renderer)
-);
+            if (handReady[i]) {
 
-// LIGHTING
-scene.add(new THREE.HemisphereLight(
-0xffffff,0x335522,2
-));
+                const movement = handWorld[i]
+                    .clone()
+                    .sub(previousHands[i]);
 
-const sun = new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(10,20,10);
-scene.add(sun);
+                // Push away from the ground
+                if (handWorld[i].y < 0.25 &&
+                    movement.y > 0.005) {
 
-// FOREST FLOOR
-const floor = new THREE.Mesh(
-new THREE.PlaneGeometry(200,200),
-new THREE.MeshStandardMaterial({color:0x328a36})
-);
+                    velocity.y += movement.y * 18;
+                    velocity.x -= movement.x * 7;
+                    velocity.z -= movement.z * 7;
 
-floor.rotation.x=-Math.PI/2;
-scene.add(floor);
+                }
 
-// TREES
-const wood = new THREE.MeshStandardMaterial({
-color:0x704326
-});
+            }
 
-const leaves = new THREE.MeshStandardMaterial({
-color:0x176b32
-});
+            previousHands[i].copy(handWorld[i]);
+            handReady[i] = true;
+        }
 
-function makeTree(x,z) {
+        // Gravity
+        velocity.y -= 9.8 * dt;
 
- const trunk = new THREE.Mesh(
- new THREE.CylinderGeometry(.3,.4,3,8),
- wood
- );
+        // Apply momentum
+        player.position.addScaledVector(velocity, dt);
 
- trunk.position.set(x,1.5,z);
- scene.add(trunk);
+        // Ground collision
+        if (player.position.y < 0) {
+            player.position.y = 0;
+            velocity.y = Math.max(0, velocity.y);
+            velocity.x *= 0.96;
+            velocity.z *= 0.96;
+        }
 
- const top = new THREE.Mesh(
- new THREE.SphereGeometry(1.7,8,8),
- leaves
- );
+        // Air resistance
+        velocity.x *= 0.995;
+        velocity.z *= 0.995;
 
- top.position.set(x,3.5,z);
- scene.add(top);
-}
+    } else {
 
-for(let i=0;i<100;i++){
+        const speed = 5 * dt;
 
- makeTree(
- (Math.random()-.5)*90,
- (Math.random()-.5)*90
- );
+        if (keys.w) player.translateZ(-speed);
+        if (keys.s) player.translateZ(speed);
+        if (keys.a) player.translateX(-speed);
+        if (keys.d) player.translateX(speed);
 
-}
+        player.rotation.y = yaw;
 
-// PLAYER
-const player = new THREE.Group();
-scene.add(player);
+    }
 
-camera.position.set(0,1.6,0);
-player.add(camera);
-
-// CONTROLLER HANDS
-const controllers = [];
-
-const handMaterial = new THREE.MeshStandardMaterial({
-color:0x8752c9
-});
-
-for(let i=0;i<2;i++){
-
- const controller = renderer.xr.getController(i);
- scene.add(controller);
-
- const hand = new THREE.Mesh(
- new THREE.SphereGeometry(.12,16,16),
- handMaterial
- );
-
- controller.add(hand);
- controllers.push(controller);
-}
-
-// DESKTOP CONTROLS
-let keys={};
-let yaw=0;
-
-document.addEventListener('keydown',e=>{
- keys[e.key.toLowerCase()]=true;
-});
-
-document.addEventListener('keyup',e=>{
- keys[e.key.toLowerCase()]=false;
-});
-
-document.addEventListener('mousemove',e=>{
- if(document.pointerLockElement){
- yaw-=e.movementX*.003;
- }
-});
-
-renderer.domElement.addEventListener('click',()=>{
- if(!renderer.xr.isPresenting){
- renderer.domElement.requestPointerLock();
- }
-});
-
-// GAME LOOP
-renderer.setAnimationLoop(()=>{
-
- if(!renderer.xr.isPresenting){
-
- if(keys.w) player.translateZ(-.12);
- if(keys.s) player.translateZ(.12);
- if(keys.a) player.translateX(-.12);
- if(keys.d) player.translateX(.12);
-
- player.rotation.y=yaw;
-
- }
-
- renderer.render(scene,camera);
+    renderer.render(scene, camera);
 
 });
-
-// RESIZE
-window.addEventListener('resize',()=>{
-
- camera.aspect=window.innerWidth/window.innerHeight;
- camera.updateProjectionMatrix();
-
- renderer.setSize(
- window.innerWidth,
- window.innerHeight
- );
-
-});
-
-</script>
-</body>
-</html>
