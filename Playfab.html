@@ -24,6 +24,7 @@
       color: #8b949e;
       font-size: 0.95rem;
       text-align: center;
+      line-height: 1.6;
     }
 
     .hint kbd {
@@ -43,7 +44,7 @@
       background: rgba(0, 0, 0, 0.65);
       align-items: center;
       justify-content: center;
-      z-index: 9999;
+      z-index: 2147483647;
     }
 
     .overlay.open {
@@ -169,7 +170,9 @@
   </style>
 </head>
 <body>
-  <p class="hint">Press <kbd>Alt</kbd> + <kbd>P</kbd> to open the PlayFab Tag Panel.</p>
+  <p class="hint">
+    Click the page once, then press <kbd>Alt</kbd> + <kbd>P</kbd> (or <kbd>F8</kbd>) to open the PlayFab Tag Panel.
+  </p>
 
   <div class="overlay" id="tagOverlay">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -207,7 +210,7 @@
         <button class="action-btn remove-btn" onclick="modifyTag('Mod', 'remove')">- Mod</button>
       </div>
 
-      <div class="status" id="statusBox">Ready. Press Alt + P anytime to toggle this panel.</div>
+      <div class="status" id="statusBox">Ready. Press Alt + P or F8 anytime to toggle this panel.</div>
     </div>
   </div>
 
@@ -231,17 +234,18 @@
       }
     }
 
-    document.addEventListener('keydown', (e) => {
-      const isAlt = e.altKey && !e.ctrlKey && !e.metaKey;
-      const isP = e.key.toLowerCase() === 'p' || e.code === 'KeyP';
+    window.addEventListener('keydown', (e) => {
+      const isAltP = e.altKey && (e.key.toLowerCase() === 'p' || e.code === 'KeyP');
+      const isF8 = e.key === 'F8' || e.code === 'F8';
 
-      if (isAlt && isP) {
+      if (isAltP || isF8) {
         e.preventDefault();
+        e.stopPropagation();
         togglePanel();
       } else if (e.key === 'Escape' && overlay.classList.contains('open')) {
         togglePanel();
       }
-    });
+    }, true);
 
     closeBtn.addEventListener('click', togglePanel);
 
