@@ -4,13 +4,30 @@
 <title>CRAZY TAG</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-body { margin:0; overflow:hidden; background:#87ceeb; font-family:Arial; }
-#menu {
- position:absolute; top:20px; left:20px;
- color:white; background:#111b; padding:15px;
- border-radius:15px; z-index:5;
+body {
+ margin:0;
+ overflow:hidden;
+ background:#87ceeb;
+ font-family:Arial;
 }
+
+#menu {
+ position:absolute;
+ top:10px;
+ left:10px;
+ color:white;
+ background:#111b;
+ padding:12px;
+ border-radius:15px;
+ z-index:5;
+ pointer-events:none;
+}
+
 h1 {color:#8cff69;}
+
+#VRButton {
+ z-index:10 !important;
+}
 </style>
 </head>
 <body>
@@ -19,67 +36,136 @@ h1 {color:#8cff69;}
 <h1>CRAZY TAG 🦍</h1>
 <p>WASD = Move</p>
 <p>Mouse = Look</p>
-<p>Explore the forest!</p>
+<p>Quest 3 = Enter VR</p>
 </div>
 
 <script type="module">
+
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+import { VRButton } from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/webxr/VRButton.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
 
+scene.fog = new THREE.Fog(0x87ceeb,30,100);
+
 const camera = new THREE.PerspectiveCamera(
-75, window.innerWidth/window.innerHeight, 0.1, 1000
+75,window.innerWidth/window.innerHeight,0.1,1000
 );
 
-const renderer = new THREE.WebGLRenderer({antialias:true});
+const renderer = new THREE.WebGLRenderer({
+antialias:true
+});
+
 renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+
+renderer.xr.enabled = true;
+
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x335522,2));
+// VR BUTTON
+document.body.appendChild(
+VRButton.createButton(renderer)
+);
 
+// LIGHTING
+scene.add(new THREE.HemisphereLight(
+0xffffff,0x335522,2
+));
+
+const sun = new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(10,20,10);
+scene.add(sun);
+
+// FOREST FLOOR
 const floor = new THREE.Mesh(
 new THREE.PlaneGeometry(200,200),
 new THREE.MeshStandardMaterial({color:0x328a36})
 );
+
 floor.rotation.x=-Math.PI/2;
 scene.add(floor);
 
-const wood = new THREE.MeshStandardMaterial({color:0x704326});
-const leaves = new THREE.MeshStandardMaterial({color:0x176b32});
+// TREES
+const wood = new THREE.MeshStandardMaterial({
+color:0x704326
+});
+
+const leaves = new THREE.MeshStandardMaterial({
+color:0x176b32
+});
 
 function makeTree(x,z) {
+
  const trunk = new THREE.Mesh(
- new THREE.CylinderGeometry(.3,.4,3,8),wood);
+ new THREE.CylinderGeometry(.3,.4,3,8),
+ wood
+ );
+
  trunk.position.set(x,1.5,z);
  scene.add(trunk);
 
  const top = new THREE.Mesh(
- new THREE.SphereGeometry(1.7,8,8),leaves);
+ new THREE.SphereGeometry(1.7,8,8),
+ leaves
+ );
+
  top.position.set(x,3.5,z);
  scene.add(top);
 }
 
 for(let i=0;i<100;i++){
+
  makeTree(
  (Math.random()-.5)*90,
  (Math.random()-.5)*90
  );
+
 }
 
+// PLAYER
 const player = new THREE.Group();
 scene.add(player);
 
-camera.position.set(0,2,0);
+camera.position.set(0,1.6,0);
 player.add(camera);
 
+// CONTROLLER HANDS
+const controllers = [];
+
+const handMaterial = new THREE.MeshStandardMaterial({
+color:0x8752c9
+});
+
+for(let i=0;i<2;i++){
+
+ const controller = renderer.xr.getController(i);
+ scene.add(controller);
+
+ const hand = new THREE.Mesh(
+ new THREE.SphereGeometry(.12,16,16),
+ handMaterial
+ );
+
+ controller.add(hand);
+ controllers.push(controller);
+}
+
+// DESKTOP CONTROLS
 let keys={};
-
-document.addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
-document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-
 let yaw=0;
+
+document.addEventListener('keydown',e=>{
+ keys[e.key.toLowerCase()]=true;
+});
+
+document.addEventListener('keyup',e=>{
+ keys[e.key.toLowerCase()]=false;
+});
 
 document.addEventListener('mousemove',e=>{
  if(document.pointerLockElement){
@@ -88,11 +174,15 @@ document.addEventListener('mousemove',e=>{
 });
 
 renderer.domElement.addEventListener('click',()=>{
+ if(!renderer.xr.isPresenting){
  renderer.domElement.requestPointerLock();
+ }
 });
 
-function animate(){
- requestAnimationFrame(animate);
+// GAME LOOP
+renderer.setAnimationLoop(()=>{
+
+ if(!renderer.xr.isPresenting){
 
  if(keys.w) player.translateZ(-.12);
  if(keys.s) player.translateZ(.12);
@@ -101,16 +191,25 @@ function animate(){
 
  player.rotation.y=yaw;
 
+ }
+
  renderer.render(scene,camera);
-}
 
-animate();
-
-window.addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
 });
+
+// RESIZE
+window.addEventListener('resize',()=>{
+
+ camera.aspect=window.innerWidth/window.innerHeight;
+ camera.updateProjectionMatrix();
+
+ renderer.setSize(
+ window.innerWidth,
+ window.innerHeight
+ );
+
+});
+
 </script>
 </body>
 </html>
