@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>CRAZY TAG</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body { margin:0; overflow:hidden; background:#87ceeb; font-family:Arial; }
+#menu {
+ position:absolute; top:20px; left:20px;
+ color:white; background:#111b; padding:15px;
+ border-radius:15px; z-index:5;
+}
+h1 {color:#8cff69;}
+</style>
+</head>
+<body>
+
+<div id="menu">
+<h1>CRAZY TAG 🦍</h1>
+<p>WASD = Move</p>
+<p>Mouse = Look</p>
+<p>Explore the forest!</p>
+</div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+
+const camera = new THREE.PerspectiveCamera(
+75, window.innerWidth/window.innerHeight, 0.1, 1000
+);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x335522,2));
+
+const floor = new THREE.Mesh(
+new THREE.PlaneGeometry(200,200),
+new THREE.MeshStandardMaterial({color:0x328a36})
+);
+floor.rotation.x=-Math.PI/2;
+scene.add(floor);
+
+const wood = new THREE.MeshStandardMaterial({color:0x704326});
+const leaves = new THREE.MeshStandardMaterial({color:0x176b32});
+
+function makeTree(x,z) {
+ const trunk = new THREE.Mesh(
+ new THREE.CylinderGeometry(.3,.4,3,8),wood);
+ trunk.position.set(x,1.5,z);
+ scene.add(trunk);
+
+ const top = new THREE.Mesh(
+ new THREE.SphereGeometry(1.7,8,8),leaves);
+ top.position.set(x,3.5,z);
+ scene.add(top);
+}
+
+for(let i=0;i<100;i++){
+ makeTree(
+ (Math.random()-.5)*90,
+ (Math.random()-.5)*90
+ );
+}
+
+const player = new THREE.Group();
+scene.add(player);
+
+camera.position.set(0,2,0);
+player.add(camera);
+
+let keys={};
+
+document.addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+let yaw=0;
+
+document.addEventListener('mousemove',e=>{
+ if(document.pointerLockElement){
+ yaw-=e.movementX*.003;
+ }
+});
+
+renderer.domElement.addEventListener('click',()=>{
+ renderer.domElement.requestPointerLock();
+});
+
+function animate(){
+ requestAnimationFrame(animate);
+
+ if(keys.w) player.translateZ(-.12);
+ if(keys.s) player.translateZ(.12);
+ if(keys.a) player.translateX(-.12);
+ if(keys.d) player.translateX(.12);
+
+ player.rotation.y=yaw;
+
+ renderer.render(scene,camera);
+}
+
+animate();
+
+window.addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
