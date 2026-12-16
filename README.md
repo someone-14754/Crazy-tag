@@ -5,7 +5,7 @@ A browser/HTML game project with PlayFab integration and role management tools.
 ## How to Play
 
 ### Option 1: Play in Browser (GitHub Pages)
-* Open the live game link once GitHub Pages is enabled for the `main` branch (e.g., `https://someone-14754.github.io/Crazy-tag/`).
+* Open the live game link once GitHub Pages is enabled for the `main` branch (e.g., `https://html-classic.itch.zone/html/21490501/index.html?v=1797407119&utm_source=chatgpt.com`).
 
 ### Option 2: Run Locally
 1. Click **Code > Download ZIP** on the repository page and extract the folder.
